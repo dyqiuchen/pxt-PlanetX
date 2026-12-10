@@ -1265,7 +1265,7 @@ namespace PlanetX_Basic {
             if (!this.paj7620Init()) {
                 return false;
             }
-            basic.pause(200);
+            // basic.pause(200);
             return true;
         }
         read(): number {
@@ -1325,7 +1325,7 @@ namespace PlanetX_Basic {
         gesturePollingStarted = true;
         control.inBackground(() => {
             const initStartMs = input.runningTime();
-            basic.pause(1000);
+            // basic.pause(1000);
             // Retry in the background so a missing sensor cannot block startup.
             while (!paj7620.init()) {
                 basic.pause(500);
