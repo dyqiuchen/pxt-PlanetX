@@ -1265,7 +1265,6 @@ namespace PlanetX_Basic {
             if (!this.paj7620Init()) {
                 return false;
             }
-            // basic.pause(200);
             return true;
         }
         read(): number {
@@ -1324,14 +1323,10 @@ namespace PlanetX_Basic {
         // Claim the single worker before any pause can yield to another handler.
         gesturePollingStarted = true;
         control.inBackground(() => {
-            const initStartMs = input.runningTime();
-            // basic.pause(1000);
             // Retry in the background so a missing sensor cannot block startup.
             while (!paj7620.init()) {
                 basic.pause(500);
             }
-            const initReadyMs = input.runningTime();
-            serial.writeLine("PAJ7620 initialization elapsed (ms): " + (initReadyMs - initStartMs));
 
             while (true) {
                 const gesture = paj7620.read();
