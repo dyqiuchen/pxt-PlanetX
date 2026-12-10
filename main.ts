@@ -1261,7 +1261,7 @@ namespace PlanetX_Basic {
             this.paj7620SelectBank(0);
         }
         init() {
-            basic.pause(100);
+            basic.pause(200);
             this.paj7620Init();
             basic.pause(200);
         }
