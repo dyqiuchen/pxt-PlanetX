@@ -84,7 +84,7 @@ namespace PlanetX_Basic {
         H = (var2 >> 12) / 1024
     }
     ////////////////////////paj7620//////////////////////
-    let gesture_first_init = true
+    let gesturePollingStarted = false
     const initRegisterArray: number[] = [
         0xEF, 0x00, 0x32, 0x29, 0x33, 0x01, 0x34, 0x00, 0x35, 0x01, 0x36, 0x00, 0x37, 0x07, 0x38, 0x17,
         0x39, 0x06, 0x3A, 0x12, 0x3F, 0x00, 0x40, 0x02, 0x41, 0xFF, 0x42, 0x01, 0x46, 0x2D, 0x47, 0x0F,
@@ -1249,21 +1249,25 @@ namespace PlanetX_Basic {
             if (bank == 0) this.paj7620WriteReg(0xEF, 0);
             else if (bank == 1) this.paj7620WriteReg(0xEF, 1);
         }
-        private paj7620Init() {
-            let temp = 0;
+        private paj7620Init(): boolean {
             this.paj7620SelectBank(0);
-            temp = this.paj7620ReadReg(0);
-            if (temp == 0x20) {
-                for (let i = 0; i < 438; i += 2) {
-                    this.paj7620WriteReg(initRegisterArray[i], initRegisterArray[i + 1]);
-                }
+            if (this.paj7620ReadReg(0) != 0x20) {
+                return false;
+            }
+            for (let i = 0; i < initRegisterArray.length; i += 2) {
+                this.paj7620WriteReg(initRegisterArray[i], initRegisterArray[i + 1]);
             }
             this.paj7620SelectBank(0);
+            return this.paj7620ReadReg(0) == 0x20;
         }
-        init() {
+        init(): boolean {
+            // The expansion board and sensor may power up after the micro:bit.
             basic.pause(1000);
-            this.paj7620Init();
+            if (!this.paj7620Init()) {
+                return false;
+            }
             basic.pause(200);
+            return true;
         }
         read(): number {
             let data = 0, result = 0;
@@ -1315,11 +1319,16 @@ namespace PlanetX_Basic {
     //% subcategory=Sensor group="IIC Port"
     export function onGesture(gesture: GestureType, handler: () => void) {
         control.onEvent(gestureEventId, gesture, handler);
-        if(gesture_first_init){
-            paj7620.init();
-            gesture_first_init = false
+        if (gesturePollingStarted) {
+            return;
         }
+        // Claim the single worker before any pause can yield to another handler.
+        gesturePollingStarted = true;
         control.inBackground(() => {
+            // Retry in the background so a missing sensor cannot block startup.
+            while (!paj7620.init()) {
+                basic.pause(500);
+            }
             while (true) {
                 const gesture = paj7620.read();
                 if (gesture != lastGesture) {
